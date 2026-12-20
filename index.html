@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>POSTPULSE 2027 Interactive Calendar</title>
+<style>
+  :root {
+    --navy: #0B2545;
+    --navy-dark: #081C36;
+    --crimson: #C8102E;
+    --gold: #F4B400;
+    --orange: #F26A1B;
+    --green: #1B7F4B;
+    --bg: #EEF2F7;
+    --card: #FFFFFF;
+    --muted: #64748B;
+    --border: #E2E8F0;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(135deg, #081C36 0%, #0B2545 55%, #163A66 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--navy);
+    overflow: hidden;
+  }
+
+  .app-shell {
+    width: 100%;
+    height: 100dvh;
+    max-width: 440px;
+    margin: 0 auto;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+  }
+
+  /* Spiral Desk Calendar Bar */
+  .spiral-bar {
+    height: 12px;
+    background: var(--navy-dark);
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    padding: 0 10px;
+    flex-shrink: 0;
+  }
+  .spiral-ring {
+    width: 10px;
+    height: 8px;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #F8FAFC 0%, #94A3B8 100%);
+    box-shadow: inset 0 -1px 2px rgba(0,0,0,0.4);
+  }
+
+  /* Persistent Top Header */
+  .top-header {
+    background: linear-gradient(90deg, var(--navy-dark) 0%, var(--navy) 100%);
+    color: #fff;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    border-bottom: 2px solid var(--gold);
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .logo-wrap {
+    position: relative;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .header-logo {
+    width: 38px;
+    height: 38px;
+    border: 2px solid var(--gold);
+  }
+  .logo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .logo-fallback-label {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--navy);
+    text-align: center;
+    line-height: 1.1;
+    padding: 2px;
+    display: none;
+  }
+  .logo-wrap.no-img .logo-fallback-label {
+    display: block;
+  }
+  .logo-wrap.no-img img {
+    display: none;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    line-height: 1.1;
+  }
+  .brand-title span {
+    color: #FF4D6D;
+  }
+  .brand-sub {
+    font-size: 10px;
+    color: #CBD5E1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .icon-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .icon-btn:active {
+    transform: scale(0.95);
+  }
+  .rh-badge-btn {
+    background: rgba(244, 180, 0, 0.2);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Scrollable Month Pills */
+  .month-pills {
+    display: flex;
+    gap: 6px;
+    padding: 7px 10px;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .month-pills::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0;
+    padding: 5px 11px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: #F8FAFC;
+    color: var(--navy);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pill.active {
+    background: var(--navy);
+    color: var(--gold);
+    border-color: var(--navy);
+  }
+
+  /* Flip Stage */
+  .stage {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    perspective: 1400px;
+    background: var(--bg);
+  }
+  .page-card {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 18px;
+    background: var(--bg);
+    backface-visibility: hidden;
+    transform-origin: center center;
+    transition: transform 0.36s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.28s ease;
+  }
+  .page-card.enter-next {
+    transform: rotateY(-18deg) translateX(48px);
+    opacity: 0;
+  }
+  .page-card.enter-prev {
+    transform: rotateY(18deg) translateX(-48px);
+    opacity: 0;
+  }
+
+  /* Cover Page */
+  .cover-card {
+    background: linear-gradient(160deg, var(--navy-dark) 0%, var(--navy) 60%, #12345E 100%);
+    color: #fff;
+    border-radius: 18px;
+    padding: 20px 16px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(8, 28, 54, 0.28);
+    border: 2px solid var(--gold);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .cover-logo {
+    width: 146px;
+    height: 146px;
+    border: 4px solid var(--gold);
+    box-shadow: 0 0 0 4px rgba(242, 106, 27, 0.35), 0 10px 24px rgba(0,0,0,0.35);
+  }
+  .cover-badge {
+    display: inline-block;
+    background: linear-gradient(90deg, var(--orange), var(--crimson));
+    color: #fff;
+    padding: 4px 14px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  .cover-title {
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: 0.3px;
+  }
+  .cover-title span {
+    color: var(--gold);
+  }
+  .cover-tagline {
+    font-size: 12px;
+    color: #E2E8F0;
+    font-style: italic;
+  }
+  .cover-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 12px;
+    padding: 10px 6px;
+  }
+  .stat-num {
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+  .stat-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #CBD5E1;
+    margin-top: 3px;
+  }
+  .cover-note {
+    background: rgba(244, 180, 0, 0.16);
+    border: 1px solid rgba(244, 180, 0, 0.5);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: #FEF3C7;
+    width: 100%;
+  }
+  .cover-cta {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(90deg, var(--gold), var(--orange));
+    color: var(--navy-dark);
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(242, 106, 27, 0.4);
+  }
+  .cover-cta:active { transform: scale(0.98); }
+
+  /* Month Header Card */
+  .month-banner {
+    background: linear-gradient(120deg, var(--navy) 0%, #143A68 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    border-left: 5px solid var(--gold);
+    box-shadow: 0 4px 12px rgba(11,37,69,0.16);
+  }
+  .month-name {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+  }
+  .month-year {
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .month-counts {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .m-chip {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+  .chip-comp { background: var(--crimson); color: #fff; }
+  .chip-rh { background: var(--green); color: #fff; }
+  .chip-none { background: rgba(255,255,255,0.16); color: #E2E8F0; }
+
+  /* View Toggle */
+  .view-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: #E2E8F0;
+    padding: 4px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .toggle-btn.active {
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+
+  /* Calendar Grid */
+  .cal-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 10px 8px 12px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    border: 1px solid var(--border);
+  }
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .wd {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--muted);
+    padding: 4px 0;
+  }
+  .wd.sun { color: var(--crimson); }
+
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .day-cell {
+    aspect-ratio: 1 / 1.05;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.12s;
+    padding: 2px;
+  }
+  .day-cell:active { transform: scale(0.92); }
+  .day-cell.empty {
+    background: transparent;
+    pointer-events: none;
+  }
+  .day-num {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1;
+  }
+  .day-cell.sun .day-num { color: var(--crimson); }
+  .day-cell.comp {
+    background: #FEE2E2;
+    border-color: rgba(200, 16, 46, 0.45);
+  }
+  .day-cell.comp .day-num { color: var(--crimson); }
+  .day-cell.rh {
+    background: #DCFCE7;
+    border-color: rgba(27, 127, 75, 0.45);
+  }
+  .day-cell.rh .day-num { color: var(--green); }
+  .day-cell.both {
+    background: linear-gradient(135deg, #FEE2E2 55%, #DCFCE7 55%);
+    border-color: var(--crimson);
+  }
+  .day-cell.my-rh {
+    box-shadow: 0 0 0 2px var(--gold);
+  }
+  .star-tag {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    font-size: 10px;
+    color: #D97706;
+    line-height: 1;
+  }
+  .dots {
+    display: flex;
+    gap: 2px;
+    margin-top: 4px;
+    min-height: 6px;
+  }
+  .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .dot.comp { background: var(--crimson); }
+  .dot.rh { background: var(--green); }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    font-size: 10.5px;
+    color: #475569;
+    font-weight: 700;
+  }
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Holiday List Cards */
+  .h-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .h-item {
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--navy);
+    box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+  }
+  .h-item.comp { border-left-color: var(--crimson); }
+  .h-item.rh { border-left-color: var(--green); }
+  .h-info { min-width: 0; flex: 1; }
+  .h-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.25;
+  }
+  .h-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .h-tag {
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 99px;
+    text-transform: uppercase;
+  }
+  .tag-comp { background: #FEE2E2; color: var(--crimson); }
+  .tag-rh { background: #DCFCE7; color: var(--green); }
+
+  .rh-pick-btn {
+    flex-shrink: 0;
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--green);
+    background: #F0FDF4;
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .rh-pick-btn.selected {
+    background: var(--gold);
+    border-color: #D97706;
+    color: var(--navy-dark);
+  }
+
+  .empty-state {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px 14px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px dashed #CBD5E1;
+  }
+
+  /* Summary Page */
+  .sum-header {
+    background: linear-gradient(120deg, var(--navy-dark), var(--navy));
+    color: #fff;
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    border-bottom: 3px solid var(--gold);
+  }
+  .sum-logo {
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--gold);
+  }
+  .sum-title {
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .sum-sub {
+    font-size: 11px;
+    color: #CBD5E1;
+  }
+  .search-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #CBD5E1;
+    font-size: 13px;
+    margin-bottom: 8px;
+    outline: none;
+    background: #fff;
+  }
+  .search-input:focus { border-color: var(--navy); }
+  .filter-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 10px;
+  }
+  .filter-tabs::-webkit-scrollbar { display: none; }
+  .ftab {
+    flex-shrink: 0;
+    padding: 6px 11px;
+    border-radius: 99px;
+    border: 1px solid #CBD5E1;
+    background: #fff;
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ftab.active {
+    background: var(--navy);
+    color: var(--gold);
+    border-color: var(--navy);
+  }
+  .my-rh-box {
+    background: #FFFBEB;
+    border: 1px solid #FCD34D;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .my-rh-text {
+    font-size: 11.5px;
+    color: #92400E;
+    font-weight: 700;
+  }
+  .clear-btn {
+    background: #fff;
+    border: 1px solid #D97706;
+    color: #B45309;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    background: #FFFFFF;
+    border-top: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .nav-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .nav-select {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #CBD5E1;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--navy);
+    background: #F8FAFC;
+    min-width: 0;
+  }
+
+  /* Persistent Footer */
+  .app-footer {
+    background: var(--navy-dark);
+    color: #CBD5E1;
+    text-align: center;
+    padding: 6px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+  .app-footer span { color: var(--gold); }
+
+  /* Bottom Sheet Modal */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 28, 54, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    padding: 16px 16px 22px;
+    max-height: 75%;
+    overflow-y: auto;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.25);
+  }
+  .sheet-handle {
+    width: 40px;
+    height: 4px;
+    background: #CBD5E1;
+    border-radius: 99px;
+    margin: 0 auto 12px;
+  }
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--navy);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .close-btn {
+    border: none;
+    background: #F1F5F9;
+    color: var(--navy);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 92px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--navy-dark);
+    color: #fff;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--gold);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 200;
+    white-space: nowrap;
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .hidden-file-input { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+  <!-- Spiral Bar -->
+  <div class="spiral-bar" id="spiralBar"></div>
+
+  <!-- Top Header -->
+  <header class="top-header">
+    <div class="brand-left" id="homeBtn" title="Go to Cover">
+      <div class="logo-wrap header-logo" data-logo-slot>
+        <img src="1003983923_3.jpg" alt="POSTPULSE Logo" />
+        <span class="logo-fallback-label">POST<br/>PULSE</span>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">POST<span>PULSE</span></div>
+        <div class="brand-sub">The Postal Knowledge Network</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn rh-badge-btn" id="jumpSummaryBtn">★ <span id="rhCountHeader">0</span>/2 RH</button>
+      <button class="icon-btn" id="shareBtn">Share</button>
+    </div>
+  </header>
+
+  <!-- Month Quick Pills -->
+  <nav class="month-pills" id="monthPills"></nav>
+
+  <!-- Main Stage -->
+  <main class="stage" id="stage"></main>
+
+  <!-- Bottom Navigation -->
+  <footer class="bottom-nav">
+    <button class="nav-btn" id="prevBtn">‹ Prev</button>
+    <select class="nav-select" id="jumpSelect" aria-label="Jump to page"></select>
+    <button class="nav-btn" id="nextBtn">Next ›</button>
+  </footer>
+
+  <!-- Persistent Branding Footer -->
+  <div class="app-footer">
+    <span>POSTPULSE</span> • Every Update. Every Insight. Every Day.
+  </div>
+
+  <!-- Bottom Sheet Modal (Day Details) -->
+  <div class="modal-backdrop" id="dayModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span id="modalTitle">Holiday Details</span>
+        <button class="close-btn" id="closeDayModal">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Share / Logo Modal -->
+  <div class="modal-backdrop" id="shareModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span>Share &amp; Branding</span>
+        <button class="close-btn" id="closeShareModal">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="cover-cta" id="copyMsgBtn" style="font-size:13px;padding:10px;">Copy WhatsApp Channel Message</button>
+        <button class="nav-btn" id="uploadLogoBtn" style="justify-content:center;padding:10px;">Upload / Change Exact Logo Image</button>
+        <p style="font-size:11px;color:#64748B;line-height:1.45;text-align:center;">
+          Tip: Place <strong>1003983923_3.jpg</strong> in the same folder as <strong>index.html</strong> on GitHub Pages so your logo loads automatically for every member.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" accept="image/*" id="logoFileInput" class="hidden-file-input" />
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+const SHORT_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+// Exact 2027 India Post Holidays (17 Compulsory + 32 Restricted = 49 Total)
+const HOLIDAYS = [
+  // Compulsory (17)
+  { id: "c1",  m: 0,  d: 26, name: "Republic Day", type: "comp" },
+  { id: "c2",  m: 1,  d: 11, name: "Basant Panchami / Sri Panchami", type: "comp" },
+  { id: "c3",  m: 2,  d: 10, name: "Id-ul-Fitr", type: "comp" },
+  { id: "c4",  m: 2,  d: 23, name: "Holi", type: "comp" },
+  { id: "c5",  m: 2,  d: 26, name: "Good Friday", type: "comp" },
+  { id: "c6",  m: 3,  d: 19, name: "Mahavir Jayanti", type: "comp" },
+  { id: "c7",  m: 4,  d: 17, name: "Id-Uz-Zuha (Bakrid)", type: "comp" },
+  { id: "c8",  m: 4,  d: 20, name: "Buddha Purnima", type: "comp" },
+  { id: "c9",  m: 5,  d: 16, name: "Muharram", type: "comp" },
+  { id: "c10", m: 7,  d: 15, name: "Independence Day", type: "comp" },
+  { id: "c11", m: 7,  d: 15, name: "Milad-un-Nabi or Id-e-Milad", type: "comp" },
+  { id: "c12", m: 9,  d: 2,  name: "Mahatma Gandhi's Birthday", type: "comp" },
+  { id: "c13", m: 9,  d: 7,  name: "Dussehra (Mahashtmi)", type: "comp" },
+  { id: "c14", m: 9,  d: 9,  name: "Dussehra", type: "comp" },
+  { id: "c15", m: 9,  d: 29, name: "Diwali (Deepavali)", type: "comp" },
+  { id: "c16", m: 10, d: 14, name: "Guru Nanak's Birthday", type: "comp" },
+  { id: "c17", m: 11, d: 25, name: "Christmas Day", type: "comp" },
+
+  // Restricted (32)
+  { id: "r1",  m: 0,  d: 1,  name: "New Year's Day", type: "rh" },
+  { id: "r2",  m: 0,  d: 14, name: "Makar Sankranti / Magha Bihu", type: "rh" },
+  { id: "r3",  m: 0,  d: 15, name: "Pongal / Guru Gobind Singh's Birthday", type: "rh" },
+  { id: "r4",  m: 0,  d: 23, name: "Netaji Subhash Chandra Bose's Birthday", type: "rh" },
+  { id: "r5",  m: 1,  d: 19, name: "Shivaji Jayanti", type: "rh" },
+  { id: "r6",  m: 1,  d: 20, name: "Guru Ravidas Birthday", type: "rh" },
+  { id: "r7",  m: 2,  d: 2,  name: "Birthday of Swami Dayanand Saraswati", type: "rh" },
+  { id: "r8",  m: 2,  d: 5,  name: "Jamat-Ul-Vida", type: "rh" },
+  { id: "r9",  m: 2,  d: 6,  name: "Maha Shivratri", type: "rh" },
+  { id: "r10", m: 2,  d: 22, name: "Holika Dahan / Dolayatra", type: "rh" },
+  { id: "r11", m: 3,  d: 7,  name: "Chaitra Sukladi / Gudi Padava / Ugadi / Cheti Chand", type: "rh" },
+  { id: "r12", m: 3,  d: 14, name: "Vaisakhi / Vishu / Naba Varsha (Tamil New Year's Day)", type: "rh" },
+  { id: "r13", m: 3,  d: 15, name: "Ram Navami / Vaishakhi (Bengali) / Bihu (Assam)", type: "rh" },
+  { id: "r14", m: 4,  d: 9,  name: "Birthday of Guru Rabindranath Tagore", type: "rh" },
+  { id: "r15", m: 6,  d: 5,  name: "Rath Yatra", type: "rh" },
+  { id: "r16", m: 7,  d: 15, name: "Parsi New Year's Day (Navjote)", type: "rh" },
+  { id: "r17", m: 7,  d: 17, name: "Raksha Bandhan", type: "rh" },
+  { id: "r18", m: 7,  d: 25, name: "Janmashtami (Vaishnava)", type: "rh" },
+  { id: "r19", m: 8,  d: 4,  name: "Ganesh Chaturthi / Vinayaka Chaturthi", type: "rh" },
+  { id: "r20", m: 8,  d: 12, name: "Onam / Thiru / Onam Day", type: "rh" },
+  { id: "r21", m: 9,  d: 6,  name: "Dussehra (Saptami)", type: "rh" },
+  { id: "r22", m: 9,  d: 8,  name: "Dussehra (Mahanavami)", type: "rh" },
+  { id: "r23", m: 9,  d: 15, name: "Maharshi Valmiki's Birthday", type: "rh" },
+  { id: "r24", m: 9,  d: 18, name: "Karaka Chauth (Karwa Chauth)", type: "rh" },
+  { id: "r25", m: 9,  d: 28, name: "Naraka Chaturdasi", type: "rh" },
+  { id: "r26", m: 9,  d: 30, name: "Govardhan Puja", type: "rh" },
+  { id: "r27", m: 9,  d: 31, name: "Bhai Duj", type: "rh" },
+  { id: "r28", m: 10, d: 4,  name: "Pratihar Shashthi or Surya Shashti (Chhat Puja)", type: "rh" },
+  { id: "r29", m: 10, d: 5,  name: "Jagaddhatri Puja", type: "rh" },
+  { id: "r30", m: 10, d: 24, name: "Guru Teg Bahadur's Martyrdom Day", type: "rh" },
+  { id: "r31", m: 11, d: 12, name: "Hazrat Ali's Birthday", type: "rh" },
+  { id: "r32", m: 11, d: 24, name: "Christmas Eve", type: "rh" }
+];
+
+// State
+let currentPage = 0; // 0 = Cover, 1..12 = Jan..Dec, 13 = Summary
+let monthViewMode = "grid"; // "grid" | "list"
+let summaryFilter = "all"; // "all" | "comp" | "rh" | "myrh"
+let summarySearch = "";
+let selectedRH = [];
+try {
+  selectedRH = JSON.parse(localStorage.getItem("postpulse_2027_rh") || "[]");
+  if (!Array.isArray(selectedRH)) selectedRH = [];
+} catch { selectedRH = []; }
+
+const LOGO_STORAGE_KEY = "postpulse_custom_logo_dataurl";
+const DEFAULT_LOGO = "1003983923_3.jpg";
+
+function getLogoSrc() {
+  return localStorage.getItem(LOGO_STORAGE_KEY) || DEFAULT_LOGO;
+}
+
+function applyLogosToDom() {
+  const src = getLogoSrc();
+  document.querySelectorAll("[data-logo-slot]").forEach(wrap => {
+    const img = wrap.querySelector("img");
+    if (!img) return;
+    wrap.classList.remove("no-img");
+    img.src = src;
+    img.onerror = () => {
+      wrap.classList.add("no-img");
+    };
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function getDayName(m, d) {
+  return new Date(2027, m, d).toLocaleDateString("en-IN", { weekday: "long" });
+}
+
+function toggleRH(id) {
+  const idx = selectedRH.indexOf(id);
+  if (idx >= 0) {
+    selectedRH.splice(idx, 1);
+    showToast("Removed from My 2 RH");
+  } else {
+    if (selectedRH.length >= 2) {
+      showToast("You can select up to 2 Restricted Holidays only");
+      return;
+    }
+    selectedRH.push(id);
+    showToast("Saved to My 2 RH ★");
+  }
+  localStorage.setItem("postpulse_2027_rh", JSON.stringify(selectedRH));
+  document.getElementById("rhCountHeader").textContent = selectedRH.length;
+  renderPage(currentPage, "none");
+  if (document.getElementById("dayModal").classList.contains("open") && window._lastModalDate) {
+    openDayModal(window._lastModalDate.m, window._lastModalDate.d);
+  }
+}
+
+function buildSpiral() {
+  const bar = document.getElementById("spiralBar");
+  bar.innerHTML = Array.from({ length: 14 }, () => `<span class="spiral-ring"></span>`).join("");
+}
+
+function buildPillsAndSelect() {
+  const pills = document.getElementById("monthPills");
+  const select = document.getElementById("jumpSelect");
+  const items = [{ p: 0, label: "Cover", short: "Cover" }];
+  MONTHS.forEach((m, i) => items.push({ p: i + 1, label: `${m} 2027`, short: SHORT_MONTHS[i] }));
+  items.push({ p: 13, label: "2027 Summary", short: "Summary" });
+
+  pills.innerHTML = items.map(it =>
+    `<button class="pill" data-page="${it.p}">${it.short}</button>`
+  ).join("");
+  pills.querySelectorAll(".pill").forEach(btn => {
+    btn.addEventListener("click", () => goToPage(Number(btn.dataset.page)));
+  });
+
+  select.innerHTML = items.map(it =>
+    `<option value="${it.p}">${it.label}</option>`
+  ).join("");
+  select.addEventListener("change", () => goToPage(Number(select.value)));
+}
+
+function syncNavUI() {
+  document.getElementById("prevBtn").disabled = currentPage === 0;
+  document.getElementById("nextBtn").disabled = currentPage === 13;
+  document.getElementById("jumpSelect").value = String(currentPage);
+  document.getElementById("rhCountHeader").textContent = selectedRH.length;
+
+  document.querySelectorAll(".pill").forEach(p => {
+    const active = Number(p.dataset.page) === currentPage;
+    p.classList.toggle("active", active);
+    if (active) {
+      p.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  });
+}
+
+function goToPage(target) {
+  if (target < 0 || target > 13 || target === currentPage) return;
+  const dir = target > currentPage ? "next" : "prev";
+  currentPage = target;
+  renderPage(target, dir);
+}
+
+function renderHolidayItem(h) {
+  const isSelected = selectedRH.includes(h.id);
+  const typeLabel = h.type === "comp" ? "Compulsory" : "Restricted";
+  const tagClass = h.type === "comp" ? "tag-comp" : "tag-rh";
+  const btn = h.type === "rh"
+    ? `<button class="rh-pick-btn ${isSelected ? "selected" : ""}" data-rh-toggle="${h.id}">${isSelected ? "★ My RH" : "+ Pick RH"}</button>`
+    : "";
+  return `
+    <div class="h-item ${h.type}">
+      <div class="h-info">
+        <div class="h-name">${h.name}</div>
+        <div class="h-meta">
+          <strong>${SHORT_MONTHS[h.m]} ${h.d}</strong> • ${getDayName(h.m, h.d)}
+          <span class="h-tag ${tagClass}">${typeLabel}</span>
+        </div>
+      </div>
+      ${btn}
+    </div>
+  `;
+}
+
+function getCoverHTML() {
+  return `
+    <div class="cover-card">
+      <div class="logo-wrap cover-logo" data-logo-slot title="Tap to set logo">
+        <img src="${getLogoSrc()}" alt="POSTPULSE Logo" />
+        <span class="logo-fallback-label">Tap to add<br/>POSTPULSE Logo</span>
+      </div>
+      <div class="cover-badge">India Post Holidays</div>
+      <div class="cover-title">Calendar <span>2027</span></div>
+      <div class="cover-tagline">Every Update. Every Insight. Every Day.</div>
+      <div class="cover-stats">
+        <div class="stat-box">
+          <div class="stat-num" style="color:var(--gold)">49</div>
+          <div class="stat-lbl">Total</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" style="color:#FCA5A5">17</div>
+          <div class="stat-lbl">Compulsory</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" style="color:#86EFAC">32</div>
+          <div class="stat-lbl">Restricted</div>
+        </div>
+      </div>
+      <div class="cover-note">
+        Employees are eligible to select <strong>2 Restricted Holidays</strong> from the list of 32 Restricted Holidays for the year 2027. Your selection is saved privately on this device.
+      </div>
+      <button class="cover-cta" id="startCalBtn">Open January 2027 ›</button>
+    </div>
+  `;
+}
+
+function getMonthHTML(mIndex) {
+  const monthHolidays = HOLIDAYS.filter(h => h.m === mIndex).sort((a, b) => a.d - b.d);
+  const compCount = monthHolidays.filter(h => h.type === "comp").length;
+  const rhCount = monthHolidays.filter(h => h.type === "rh").length;
+
+  const firstDay = new Date(2027, mIndex, 1).getDay();
+  const daysInMonth = new Date(2027, mIndex + 1, 0).getDate();
+
+  let cellsHTML = "";
+  for (let i = 0; i < firstDay; i++) {
+    cellsHTML += `<div class="day-cell empty"></div>`;
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dow = new Date(2027, mIndex, d).getDay();
+    const dayH = monthHolidays.filter(h => h.d === d);
+    const hasComp = dayH.some(h => h.type === "comp");
+    const hasRH = dayH.some(h => h.type === "rh");
+    const hasMyRH = dayH.some(h => selectedRH.includes(h.id));
+
+    let cls = "day-cell";
+    if (dow === 0) cls += " sun";
+    if (hasComp && hasRH) cls += " both";
+    else if (hasComp) cls += " comp";
+    else if (hasRH) cls += " rh";
+    if (hasMyRH) cls += " my-rh";
+
+    const dotsHTML = dayH.map(h => `<span class="dot ${h.type}"></span>`).join("");
+    const starHTML = hasMyRH ? `<span class="star-tag">★</span>` : "";
+
+    cellsHTML += `
+      <div class="${cls}" data-day="${d}">
+        ${starHTML}
+        <span class="day-num">${d}</span>
+        <div class="dots">${dotsHTML}</div>
+      </div>
+    `;
+  }
+
+  const listHTML = monthHolidays.length
+    ? `<div class="h-list">${monthHolidays.map(renderHolidayItem).join("")}</div>`
+    : `<div class="empty-state" style="margin-top:10px;">No listed India Post holidays in ${MONTHS[mIndex]} 2027.</div>`;
+
+  const gridCard = `
+    <div class="cal-card">
+      <div class="weekdays">
+        ${WEEKDAYS.map((w, idx) => `<div class="wd ${idx === 0 ? "sun" : ""}">${w}</div>`).join("")}
+      </div>
+      <div class="days-grid">${cellsHTML}</div>
+      <div class="legend">
+        <span class="leg-item"><span class="dot comp"></span> Compulsory</span>
+        <span class="leg-item"><span class="dot rh"></span> Restricted</span>
+        <span class="leg-item"><span style="color:#D97706;">★</span> My RH</span>
+      </div>
+    </div>
+  `;
+
+  return `
+    <div class="month-banner">
+      <div>
+        <div class="month-name">${MONTHS[mIndex]}</div>
+        <div class="month-year">2027</div>
+      </div>
+      <div class="month-counts">
+        ${compCount ? `<span class="m-chip chip-comp">${compCount} Comp</span>` : ""}
+        ${rhCount ? `<span class="m-chip chip-rh">${rhCount} RH</span>` : ""}
+        ${!compCount && !rhCount ? `<span class="m-chip chip-none">No Holidays</span>` : ""}
+      </div>
+    </div>
+    <div class="view-toggle">
+      <button class="toggle-btn ${monthViewMode === "grid" ? "active" : ""}" data-view="grid">Calendar Grid</button>
+      <button class="toggle-btn ${monthViewMode === "list" ? "active" : ""}" data-view="list">Holidays</button>
+    </div>
+    ${monthViewMode === "grid" ? gridCard + listHTML : listHTML}
+  `;
+}
+
+function getSummaryHTML() {
+  const q = summarySearch.trim().toLowerCase();
+  const filtered = HOLIDAYS.filter(h => {
+    if (summaryFilter === "comp" && h.type !== "comp") return false;
+    if (summaryFilter === "rh" && h.type !== "rh") return false;
+    if (summaryFilter === "myrh" && !selectedRH.includes(h.id)) return false;
+    if (q) {
+      const text = `${h.name} ${MONTHS[h.m]} ${h.d} ${getDayName(h.m, h.d)}`.toLowerCase();
+      return text.includes(q);
+    }
+    return true;
+  });
+
+  const pickedNames = selectedRH
+    .map(id => HOLIDAYS.find(h => h.id === id))
+    .filter(Boolean)
+    .map(h => `${SHORT_MONTHS[h.m]} ${h.d}: ${h.name}`);
+
+  return `
+    <div class="sum-header">
+      <div class="logo-wrap sum-logo" data-logo-slot>
+        <img src="${getLogoSrc()}" alt="POSTPULSE Logo" />
+        <span class="logo-fallback-label">POST<br/>PULSE</span>
+      </div>
+      <div>
+        <div class="sum-title">2027 Holiday Summary</div>
+        <div class="sum-sub">17 Compulsory + 32 Restricted = 49 Holidays</div>
+      </div>
+    </div>
+
+    <div class="my-rh-box">
+      <div class="my-rh-text">
+        ★ My 2 RH (${selectedRH.length}/2): ${pickedNames.length ? pickedNames.join(" • ") : "None selected yet"}
+      </div>
+      ${selectedRH.length ? `<button class="clear-btn" id="clearRHBtn">Clear</button>` : ""}
+    </div>
+
+    <input type="search" class="search-input" id="summarySearchInput" placeholder="Search holiday, month, or day..." value="${summarySearch.replace(/"/g, '&quot;')}" />
+
+    <div class="filter-tabs">
+      <button class="ftab ${summaryFilter === "all" ? "active" : ""}" data-filter="all">All (49)</button>
+      <button class="ftab ${summaryFilter === "comp" ? "active" : ""}" data-filter="comp">Compulsory (17)</button>
+      <button class="ftab ${summaryFilter === "rh" ? "active" : ""}" data-filter="rh">Restricted (32)</button>
+      <button class="ftab ${summaryFilter === "myrh" ? "active" : ""}" data-filter="myrh">My 2 RH (${selectedRH.length})</button>
+    </div>
+
+    <div class="h-list">
+      ${filtered.length ? filtered.map(renderHolidayItem).join("") : `<div class="empty-state">No matching holidays found.</div>`}
+    </div>
+  `;
+}
+
+function renderPage(pageIndex, animDir = "none") {
+  const stage = document.getElementById("stage");
+  const card = document.createElement("div");
+  card.className = "page-card";
+  if (animDir === "next") card.classList.add("enter-next");
+  if (animDir === "prev") card.classList.add("enter-prev");
+
+  if (pageIndex === 0) card.innerHTML = getCoverHTML();
+  else if (pageIndex >= 1 && pageIndex <= 12) card.innerHTML = getMonthHTML(pageIndex - 1);
+  else card.innerHTML = getSummaryHTML();
+
+  stage.innerHTML = "";
+  stage.appendChild(card);
+
+  if (animDir !== "none") {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        card.classList.remove("enter-next", "enter-prev");
+      });
+    });
+  }
+
+  applyLogosToDom();
+  bindPageEvents(card, pageIndex);
+  syncNavUI();
+}
+
+function bindPageEvents(card, pageIndex) {
+  card.querySelectorAll("[data-logo-slot]").forEach(el => {
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("logoFileInput").click();
+    });
+  });
+
+  const startBtn = card.querySelector("#startCalBtn");
+  if (startBtn) startBtn.addEventListener("click", () => goToPage(1));
+
+  card.querySelectorAll("[data-view]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      monthViewMode = btn.dataset.view;
+      renderPage(currentPage, "none");
+    });
+  });
+
+  card.querySelectorAll("[data-day]").forEach(cell => {
+    cell.addEventListener("click", () => {
+      const d = Number(cell.dataset.day);
+      openDayModal(pageIndex - 1, d);
+    });
+  });
+
+  card.querySelectorAll("[data-rh-toggle]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleRH(btn.dataset.rhToggle);
+    });
+  });
+
+  card.querySelectorAll("[data-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      summaryFilter = btn.dataset.filter;
+      renderPage(currentPage, "none");
+    });
+  });
+
+  const search = card.querySelector("#summarySearchInput");
+  if (search) {
+    search.addEventListener("input", () => {
+      summarySearch = search.value;
+      const pos = search.selectionStart;
+      renderPage(currentPage, "none");
+      const newSearch = document.getElementById("summarySearchInput");
+      if (newSearch) {
+        newSearch.focus();
+        newSearch.setSelectionRange(pos, pos);
+      }
+    });
+  }
+
+  const clearBtn = card.querySelector("#clearRHBtn");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      selectedRH = [];
+      localStorage.setItem("postpulse_2027_rh", "[]");
+      showToast("Cleared My 2 RH");
+      renderPage(currentPage, "none");
+    });
+  }
+}
+
+function openDayModal(m, d) {
+  window._lastModalDate = { m, d };
+  const dayHolidays = HOLIDAYS.filter(h => h.m === m && h.d === d);
+  document.getElementById("modalTitle").textContent = `${SHORT_MONTHS[m]} ${d}, 2027 • ${getDayName(m, d)}`;
+  const body = document.getElementById("modalBody");
+  if (!dayHolidays.length) {
+    body.innerHTML = `<div class="empty-state">No listed India Post holiday on this date.</div>`;
+  } else {
+    body.innerHTML = `<div class="h-list" style="margin-top:0;">${dayHolidays.map(renderHolidayItem).join("")}</div>`;
+    body.querySelectorAll("[data-rh-toggle]").forEach(btn => {
+      btn.addEventListener("click", () => toggleRH(btn.dataset.rhToggle));
+    });
+  }
+  document.getElementById("dayModal").classList.add("open");
+}
+
+// Global Controls
+document.getElementById("prevBtn").addEventListener("click", () => goToPage(currentPage - 1));
+document.getElementById("nextBtn").addEventListener("click", () => goToPage(currentPage + 1));
+document.getElementById("homeBtn").addEventListener("click", () => goToPage(0));
+document.getElementById("jumpSummaryBtn").addEventListener("click", () => {
+  summaryFilter = "myrh";
+  goToPage(13);
+});
+
+document.getElementById("closeDayModal").addEventListener("click", () => {
+  document.getElementById("dayModal").classList.remove("open");
+});
+document.getElementById("dayModal").addEventListener("click", (e) => {
+  if (e.target.id === "dayModal") document.getElementById("dayModal").classList.remove("open");
+});
+
+document.getElementById("shareBtn").addEventListener("click", () => {
+  document.getElementById("shareModal").classList.add("open");
+});
+document.getElementById("closeShareModal").addEventListener("click", () => {
+  document.getElementById("shareModal").classList.remove("open");
+});
+document.getElementById("shareModal").addEventListener("click", (e) => {
+  if (e.target.id === "shareModal") document.getElementById("shareModal").classList.remove("open");
+});
+
+document.getElementById("uploadLogoBtn").addEventListener("click", () => {
+  document.getElementById("logoFileInput").click();
+});
+
+document.getElementById("logoFileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      localStorage.setItem(LOGO_STORAGE_KEY, reader.result);
+      applyLogosToDom();
+      showToast("Exact POSTPULSE logo updated!");
+      document.getElementById("shareModal").classList.remove("open");
+    } catch {
+      showToast("Logo image is too large for browser storage");
+    }
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById("copyMsgBtn").addEventListener("click", async () => {
+  const msg = `📅 POSTPULSE Interactive Calendar 2027\nIndia Post Holidays (17 Compulsory + 32 Restricted)\n\nFlip month-by-month right on your phone:\n• Tap any highlighted date to view holiday details\n• Switch between Calendar Grid & Holidays view\n• Select & save your 2 Restricted Holidays privately\n\n👉 Open Calendar: ${window.location.href}\n\nEvery Update. Every Insight. Every Day.\nPOSTPULSE – The Postal Knowledge Network`;
+  try {
+    await navigator.clipboard.writeText(msg);
+    showToast("WhatsApp message copied!");
+  } catch {
+    showToast("Copy failed — please copy manually");
+  }
+});
+
+// Touch Swipe Navigation
+let touchStartX = 0;
+let touchStartY = 0;
+const stageEl = document.getElementById("stage");
+stageEl.addEventListener("touchstart", (e) => {
+  touchStartX = e.changedTouches[0].screenX;
+  touchStartY = e.changedTouches[0].screenY;
+}, { passive: true });
+stageEl.addEventListener("touchend", (e) => {
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  const dy = e.changedTouches[0].screenY - touchStartY;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    if (dx < 0) goToPage(currentPage + 1);
+    else goToPage(currentPage - 1);
+  }
+}, { passive: true });
+
+// Keyboard Navigation
+window.addEventListener("keydown", (e) => {
+  if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") goToPage(currentPage + 1);
+  if (e.key === "ArrowLeft") goToPage(currentPage - 1);
+});
+
+// Init
+buildSpiral();
+buildPillsAndSelect();
+renderPage(0, "none");
+</script>
+</body>
+</html>
